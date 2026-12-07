@@ -62,6 +62,28 @@ Evaluation numbers start at 1 and identify when the winning score was recorded. 
 
 ![Left panel shows adaptive best-so-far fitness by evaluation. Right panel compares final best fitness for each paired seed. ](analysis/adaptive_fitness/all_seeds_fitness.png)
 
+## Convergence speed by seed
+
+Both methods reached a fitness of 1.45 on all five seeds. The first evaluation to reach that threshold averaged 598.2 for fixed search and 607.8 for adaptive search. Adaptive search reached it 189 evaluations earlier on seed 0 and 31 earlier on seed 4. Fixed search reached it 262 evaluations earlier on seed 2 and 6 earlier on seed 3. The methods tied on seed 1.
+
+Each cell lists **fixed / adaptive**. The threshold columns give the first evaluation at which best-so-far fitness was at least the indicated value. A dash means the run did not reach that threshold within 1,200 evaluations. The last column gives the first evaluation to attain each run’s own final best, a target that varies across runs.
+
+| Seed | Fitness 1.40 | Fitness 1.45 | Fitness 1.50 | Own final best |
+|---|---:|---:|---:|---:|
+| 0 | 511 / 301 | 520 / 331 | — / — | 934 / 331 |
+| 1 | 716 / 716 | 716 / 716 | 782 / 878 | 1,081 / 966 |
+| 2 | 185 / 157 | 730 / 992 | — / — | 730 / 1,122 |
+| 3 | 593 / 607 | 632 / 638 | 1,181 / 1,021 | 1,181 / 1,021 |
+| 4 | 181 / 325 | 393 / 362 | — / 632 | 638 / 632 |
+
+![Best-so-far fitness by evaluation for each paired seed. The dotted line marks 1.45, and each dot marks the first evaluation at the final best.](analysis/adaptive_fitness/convergence_fixed_vs_adaptive_by_seed.png)
+
+- **Seed 0.** Adaptive search exceeded the fixed run’s final best at evaluation 331. Its best fitness then stayed at that value for the rest of the run.
+- **Seed 1.** Both reached 1.45 at evaluation 716. Fixed search reached 1.50 another 96 evaluations sooner than adaptive search and achieved a higher final best.
+- **Seed 2.** Adaptive search reached 1.40 first by 28 evaluations. Fixed search reached 1.45 first by 262 evaluations and achieved a higher final best.
+- **Seed 3.** Adaptive search reached 1.50 first by 160 evaluations. Fixed search later reached 1.51598 at evaluation 1,181, exceeding the adaptive run’s final best of 1.50526.
+- **Seed 4.** Fixed search reached 1.40 first. Adaptive search exceeded the fixed run’s final best at evaluation 362 and surpassed 1.50 at evaluation 632.
+
 ## Probability settings and resulting population counts
 
 Fixed search uses 80% crossover and 20% mutation. Adaptive search starts with the same settings for the first three transitions. After that, the relative improvement in best-so-far fitness over three generations sets the probabilities for the next generation. Zero improvement sets crossover/mutation to 100%/80%, improvement of at least 1% sets them to 80%/20%, and intermediate gains are linearly interpolated.
