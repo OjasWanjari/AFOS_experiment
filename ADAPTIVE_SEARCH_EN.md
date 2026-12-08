@@ -6,6 +6,18 @@ For setup, execution, and resume on another PC, see the [other-PC execution guid
 
 Use `paper_parameters_adaptive.json` to calculate the probabilities for generating the next population from each seed's improvement in best-so-far fitness. This is an extension to the original fixed-probability experiment. At 0% improvement, crossover is 100% and mutation is 80%. At 1% improvement or higher, they return to the original 80% and 20%. Performance gains have not yet been evaluated through full training runs.
 
+## Where crossover and mutation are implemented
+
+| What to inspect or change | Code | Behavior |
+|---|---|---|
+| Base rates, upper limits, and improvement target | [Base probabilities](paper_parameters_adaptive.json#L15-L19) and [adaptive settings](paper_parameters_adaptive.json#L22-L28) | Crossover and mutation start at 80% and 20%, with upper limits of 100% and 80%. Set the comparison window with `window_generations` (3 generations) and the threshold with `improvement_target` (0.01 = 1%). |
+| Formula mapping fitness to probabilities | [Relative improvement and interpolation](paper_afos/adaptive.py#L57-L76) | Compare best-so-far fitness within the same seed to its value three generations earlier. The interpolation weight `q` is named `fraction`. Lines 75 and 76 compute the crossover and mutation probabilities, respectively. |
+| Passing rates to the next generation | [End-of-generation call](run_paper.py#L179-L185) | After evaluating generation `g`, the runner puts the rates returned by `generation_probabilities()` into `generation_config` and passes it to `next_population()` to produce generation `g+1`. The first improvement-based calculation occurs after generation 4 and applies to generation 5. |
+| Applying crossover | [Parent selection and probability check](paper_afos/search.py#L87-L97) and [single-point crossover](paper_afos/search.py#L63-L76) | Retain the six highest-fitness individuals. Draw two parents from these six. If the random draw is below the crossover probability, exchange chromosome segments at a valid cut and add two offspring. The current configuration repeats the pair selection and check three times. |
+| Applying mutation | [Candidate selection and probability check](paper_afos/search.py#L98-L108) and [single-point mutation](paper_afos/search.py#L79-L84) | Draw one candidate from the entire current population. If the random draw is below the mutation probability, change one gene and add the offspring. The current configuration makes one such attempt and fills remaining slots with random chromosomes. |
+
+For example, zero improvement triggers all three crossover attempts, producing six crossover offspring in a population of 30. A separate mutation attempt adds one offspring with 80% probability. At 0.5% improvement, the rates are 90% crossover and 50% mutation. At 1% improvement or above, they return to 80% and 20%.
+
 ## Conditions retained for comparison
 
 `paper_parameters.json` still uses fixed crossover and mutation probabilities of 0.8 and 0.2. The adaptive configuration differs only by the added `search.adaptive_probabilities` section.
