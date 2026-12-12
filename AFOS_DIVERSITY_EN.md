@@ -86,12 +86,16 @@ C3 tests the effect of allocating random slots to mutation. In a separate experi
 
 ### 3.2 Selection, crossover, and mutation
 
-| Component | Proposed change | What to measure |
-|---|---|---|
-| Parent selection | Select up to six distinct expressions in descending fitness order. Fill missing slots randomly. If fewer than two distinct parents remain, use random generation for crossover slots as well. | Changes in duplication and fitness when lower-ranked parents enter the mating pool |
-| Single-point crossover | Choose parents with distinct expressions and a valid nonzero cut. Retry offspring that match a selected parent or an accepted child. After five unsuccessful attempts per slot, fill it randomly. | Crossover novelty, retry counts, and fallback frequency |
-| Subtree crossover | In a separate experiment, exchange subexpressions while preserving the allowed tree shapes and unary and binary operator constraints. | Number of valid new candidates within the same search space |
-| Mutation | After 0–2 consecutive generations without a new best, change one gene. After 3–4, change two distinct genes. After five or more, replace a subtree. Separately test a one-time partial restart when a plateau reaches ten generations, retaining the best candidates. | Evaluations until the next improvement and training completion rate |
+The current adaptive method uses the three-generation improvement in best-so-far fitness to adjust crossover probability between 80% and 100% and mutation probability between 20% and 80%. The fixed and adaptive runs use the same parent selection rule, crossover operator, and number of genes changed per mutation. [Adaptive settings](paper_parameters_adaptive.json#L13-L28) · [Probability calculation](paper_afos/adaptive.py#L57-L76)
+
+| Component | Current implementation | Proposed change | What to measure |
+|---|---|---|---|
+| [Parent selection](paper_afos/search.py#L87-L92) | Copy the six highest-fitness individuals from the current population of 30 into the next generation. Multiple individuals can carry the same expression. | Select up to six distinct expressions in descending fitness order. Fill missing slots randomly. If fewer than two distinct parents remain, use random generation for crossover slots as well. | Parent duplication and fitness when lower-ranked parents enter the mating pool |
+| [Single-point crossover](paper_afos/search.py#L63-L76) | Draw two of the top six individuals for each of three crossover trials. Parents may have identical expressions. A cut at position zero swaps entire chromosomes. Each successful trial accepts both offspring, including duplicates. | Choose parents with distinct expressions and a valid nonzero cut. Retry offspring that match a selected parent or an accepted child. After five unsuccessful attempts per slot, fill it randomly. | Crossover novelty, retry counts, and fallback frequency |
+| [Subtree crossover](paper_afos/search.py#L35-L45) | AFOS represents expressions as trees. The current crossover operator cuts the chromosome at one position and exchanges the suffixes. | In a separate experiment, exchange subexpressions while preserving the allowed tree shapes and unary and binary operator constraints. | Number of valid new candidates within the same search space |
+| [Mutation](paper_afos/search.py#L79-L84) | Draw one individual from the full population of 30 and perform one probability check. A successful trial changes one gene and adds one offspring regardless of stagnation duration. | After 0–2 consecutive generations without a new best, change one gene. After 3–4, change two distinct genes. After five or more, replace a subtree. Separately test a one-time partial restart when a plateau reaches ten generations, retaining the best candidates. | Evaluations until the next improvement and training completion rate |
+
+For example, if all six selected parents carry the same chromosome during stagnation, 100% crossover produces six offspring with that same chromosome. A separate mutation trial adds one offspring with 80% probability. Random generation fills the remaining 17 or 18 slots. [Next-generation construction](paper_afos/search.py#L93-L110)
 
 ### 3.3 Combining parent diversity and fitness improvement
 
